@@ -1,0 +1,59 @@
+{
+  "name": "lumen-notes",
+  "productName": "流光笔记",
+  "version": "1.0.0",
+  "private": true,
+  "description": "流光笔记：好看又顺手的跨平台笔记应用（Windows / macOS / Linux / 手机 / 平板）",
+  "main": "electron/main.js",
+  "author": "OutakuGun",
+  "license": "MIT",
+  "homepage": "https://github.com/OutakuGun/lumen-notes",
+  "scripts": {
+    "start": "electron .",
+    "serve": "node tools/serve.js",
+    "test": "node --test tools/logic.test.js",
+    "icon": "electron tools/icon.js",
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg --publish never",
+    "build:linux": "electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.outakugun.lumennotes",
+    "productName": "流光笔记",
+    "executableName": "LumenNotes",
+    "asar": true,
+    "npmRebuild": false,
+    "electronLanguages": ["zh-CN", "en-US"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["electron/**/*", "web/**/*", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "流光笔记",
+      "artifactName": "LumenNotes-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "artifactName": "LumenNotes-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "artifactName": "LumenNotes-${version}.${ext}"
+    }
+  }
+}
