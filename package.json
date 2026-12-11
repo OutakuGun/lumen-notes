@@ -1,7 +1,7 @@
 {
   "name": "lumen-notes",
   "productName": "流光笔记",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "流光笔记：好看又顺手的跨平台笔记应用（Windows / macOS / Linux / 手机 / 平板）",
   "main": "electron/main.js",
@@ -14,7 +14,7 @@
     "test": "node --test tools/logic.test.js",
     "icon": "electron tools/icon.js",
     "build:win": "electron-builder --win nsis --x64 --publish never",
-    "build:mac": "electron-builder --mac dmg --publish never",
+    "build:mac": "electron-builder --mac dmg --x64 --arm64 --publish never",
     "build:linux": "electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
