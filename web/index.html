@@ -270,6 +270,7 @@ select{font-size:16px}
 .toast{bottom:calc(16px + env(safe-area-inset-bottom))}}
 @media(pointer:coarse){.ib{width:44px;height:44px}.mini{width:36px;height:36px}.tb button{width:42px;height:42px}.seg button{min-height:40px}.nav{min-height:44px}.chip{min-height:36px}}
 @media(hover:none){.card:hover,.btn-new:hover{transform:none}}
+body.rs .side{transition:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -571,9 +572,10 @@ document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return
  if(t.id==='title'&&e.key==='Enter'){e.preventDefault();if(effMode()==='preview')setMode('edit');$('#ta').focus();$('#ta').setSelectionRange(0,0);return}
  if(t.id==='nbIn'&&e.key==='Enter'){e.preventDefault();addNb(t.value);return}
  if(t.classList&&t.classList.contains('card')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openNote(t.dataset.id)}});
-addEventListener('resize',()=>{clearTimeout(UI.rt);UI.rt=setTimeout(()=>{applyMode();if(innerWidth>=1100)B.classList.remove('side-open');if(innerWidth>760&&history.state&&history.state.lumenEd)B.classList.add('show-ed');grow($('#title'));grow($('#ta'))},120)});
+addEventListener('resize',()=>{B.classList.add('rs');clearTimeout(UI.rs);UI.rs=setTimeout(()=>B.classList.remove('rs'),300);clearTimeout(UI.rt);UI.rt=setTimeout(()=>{applyMode();if(innerWidth>=1100)B.classList.remove('side-open');if(innerWidth>760&&history.state&&history.state.lumenEd)B.classList.add('show-ed');grow($('#title'));grow($('#ta'))},120)});
 setInterval(()=>{const a=document.activeElement;if(a?.id!=='q'&&!a?.classList.contains('card')){renderList();updMeta()}},60000);
 addEventListener('popstate',()=>B.classList.remove('show-ed'));
+const edRO=new ResizeObserver(()=>{const t=$('#title'),a=$('#ta');if(t&&t.offsetWidth)grow(t);if(a&&a.offsetWidth)grow(a)});edRO.observe($('#ed'));
 const flush=()=>{if(S){clearTimeout(saveT);save()}};addEventListener('pagehide',flush);addEventListener('beforeunload',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const d=JSON.parse(e.newValue);if(!d||!Array.isArray(d.notes))return;const keep={view:S.view,sel:S.sel,sort:S.sort,mode:S.mode},a=document.activeElement,typing=a&&(a.id==='ta'||a.id==='title');
  S=norm(Object.assign(d,keep));renderSide();renderList();if(!typing)renderEditor()}catch(x){}});

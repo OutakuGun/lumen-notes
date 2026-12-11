@@ -1,5 +1,5 @@
 /* 离线缓存：页面本身联网优先（能拿到新版本），断网时用缓存；字体缓存优先。改了页面就把 V 加一。 */
-const V = 'lumen-v1';
+const V = 'lumen-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
