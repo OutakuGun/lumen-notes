@@ -224,6 +224,30 @@ mark{background:color-mix(in srgb,var(--amb) 50%,transparent);color:inherit;bord
 .pop button span{display:flex;flex-direction:column;line-height:1.35}
 .pop button em{font-style:normal;font-size:13px;color:var(--mute)}
 .pop .warn{color:var(--acc)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+.pop h6{margin:6px 12px 6px;font-weight:600;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop .crow{display:flex;flex-wrap:wrap;gap:14px;padding:10px 14px}
+.pop .crow .cdot{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;flex:none;background:var(--c)}
+.pop .crow .cdot[data-c=none]{background:none}
+.pop .chk{margin-left:auto;color:var(--acc);display:grid}
+#popBg{position:fixed;inset:0;z-index:39}
+#popBg[hidden]{display:none}
+#popBg.dim{background:rgba(12,6,10,.38);animation:fade .2s}
+.pop.sheet{left:max(8px,env(safe-area-inset-left))!important;right:max(8px,env(safe-area-inset-right));top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-height:78vh;overflow:auto;padding:8px;border-radius:22px;animation:sheet .24s cubic-bezier(.2,.8,.2,1)}
+.pop.sheet button{min-height:50px;font-size:17px}
+.pop.sheet .crow .cdot{width:32px;height:32px;min-height:0}
+.pop .cancel{justify-content:center;margin-top:6px;font-weight:600}
+@keyframes sheet{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.dlgbox .nbin{margin:0 0 18px}
+#dOk:not(.danger){background:var(--acc);color:#fff;border-color:transparent}
+/* 像原生应用一样：界面文字不能被选中，长按不弹出网页的放大镜、复制和链接预览；输入框照常可以选字粘贴 */
+html,body{overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+svg,img,a{-webkit-user-drag:none}
+@media(hover:hover) and (pointer:fine){.pv{-webkit-user-select:text;user-select:text}}
+.card.press,.nav.press,.chip.press,.pv .press{transform:scale(.97);transition:transform .35s ease}
 .ov{position:fixed;inset:0;z-index:50;display:grid;place-items:start center;padding:12vh 16px 16px;background:rgba(12,6,10,.45);backdrop-filter:blur(3px)}
 .palbox,.dlgbox{width:min(640px,100%);background:var(--pop);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -24px rgba(0,0,0,.55);animation:rise .18s ease-out}
 .palq{display:flex;align-items:center;gap:10px;padding:6px 18px;border-bottom:1px solid var(--line);color:var(--mute)}
@@ -293,6 +317,7 @@ body.rs .side{transition:none}
 </section>
 <main class="pane ed" id="ed"></main>
 <div class="scrim" data-act="scrim"></div>
+<div id="popBg" hidden></div>
 <div class="pop" id="pop" hidden></div>
 <div class="ov" id="pal" hidden>
   <div class="palbox" role="dialog" aria-label="搜索与命令">
@@ -302,7 +327,7 @@ body.rs .side{transition:none}
   </div>
 </div>
 <div class="ov" id="dlg" hidden>
-  <div class="dlgbox" role="alertdialog" aria-labelledby="dT"><h3 id="dT"></h3><p id="dP"></p><div class="row"><button class="btn" data-act="dno">取消</button><button class="btn danger" id="dOk" data-act="dok">确定</button></div></div>
+  <div class="dlgbox" role="alertdialog" aria-labelledby="dT"><h3 id="dT"></h3><p id="dP"></p><input id="dIn" class="nbin" maxlength="16" hidden aria-label="名称"><div class="row"><button class="btn" data-act="dno">取消</button><button class="btn danger" id="dOk" data-act="dok">确定</button></div></div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="impF" accept=".json,application/json" hidden>
@@ -311,7 +336,7 @@ body.rs .side{transition:none}
 const KEY='lumen-notes-v1';
 const COL={none:'',coral:'#ff5a45',amber:'#ffae2b',lime:'#a7d82a',pink:'#ff3d8b',sand:'#c49a6c'};
 const CN={none:'无颜色',coral:'珊瑚',amber:'琥珀',lime:'青柠',pink:'莓粉',sand:'沙色'};
-const IC={plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',pin:'<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',book:'<path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',back:'<path d="m15 18-6-6 6-6"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',focus:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4H3v13h5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12 5 5 9-10"/>',down:'<path d="m6 9 6 6 6-6"/>',task:'<path d="m3 7 2 2 4-4M3 17l2 2 4-4M13 7h8M13 17h8"/>',ul:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',quote:'<path d="M5 7h5v5H7l-1 5M14 7h5v5h-3l-1 5"/>',code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',mark:'<path d="m9 11-5 5v4h4l5-5M14 6l4 4-6 6-4-4z"/>',sun:'<path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6"/><circle cx="12" cy="12" r="4"/>'};
+const IC={plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',pin:'<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',book:'<path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',back:'<path d="m15 18-6-6 6-6"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',focus:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4H3v13h5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12 5 5 9-10"/>',down:'<path d="m6 9 6 6 6-6"/>',task:'<path d="m3 7 2 2 4-4M3 17l2 2 4-4M13 7h8M13 17h8"/>',ul:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',quote:'<path d="M5 7h5v5H7l-1 5M14 7h5v5h-3l-1 5"/>',code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',mark:'<path d="m9 11-5 5v4h4l5-5M14 6l4 4-6 6-4-4z"/>',dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',restore:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',open:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',sun:'<path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6"/><circle cx="12" cy="12" r="4"/>'};
 const ic=(n,s=18)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const LOGO='<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffae2b"/><stop offset=".5" stop-color="#ff5a45"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M10 7.5h9l4 4V24.5H10z" fill="#fff"/><path d="M19 7.5v4h4" fill="none" stroke="#ff5a45" stroke-width="1.4"/><path d="M13 16h7M13 19.5h4.5" stroke="#ff5a45" stroke-width="1.7" stroke-linecap="round"/></svg>';
 const ART=`<svg class="art" viewBox="0 0 260 190" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a45"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs><ellipse cx="130" cy="176" rx="96" ry="8" fill="currentColor" opacity=".08"/><g transform="rotate(-11 120 95)"><rect x="52" y="34" width="132" height="120" rx="18" fill="#ffae2b" opacity=".55"/></g><g transform="rotate(7 140 95)"><rect x="78" y="30" width="132" height="120" rx="18" fill="#ff3d8b" opacity=".5"/></g><rect x="62" y="40" width="136" height="124" rx="18" fill="var(--pop)" stroke="var(--line)"/><rect x="62" y="40" width="136" height="6" rx="3" fill="url(#ag)"/><rect x="80" y="62" width="70" height="10" rx="5" fill="currentColor" opacity=".75"/><rect x="80" y="84" width="14" height="14" rx="4" fill="url(#ag)"/><path d="m83.5 91 3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="102" y="87" width="76" height="8" rx="4" fill="currentColor" opacity=".25"/><rect x="80" y="108" width="14" height="14" rx="4" fill="none" stroke="currentColor" opacity=".4" stroke-width="1.5"/><rect x="102" y="111" width="60" height="8" rx="4" fill="currentColor" opacity=".25"/><rect x="80" y="134" width="40" height="12" rx="6" fill="#ff3d8b" opacity=".2"/><circle cx="210" cy="40" r="6" fill="#a7d82a"/><circle cx="40" cy="66" r="4" fill="#ffae2b"/></svg>`;
@@ -351,6 +376,9 @@ function md(src){const L=src.split('\n');let h='',i=0,m;while(i<L.length){const 
  if(!l.trim()){i++;continue}
  const p=[inl(L[i++])];while(i<L.length&&L[i].trim()&&!BLK.test(L[i]))p.push(inl(L[i++]));h+=`<p>${p.join('<br>')}</p>`}
  return h}
+/* 复制成纯文本：去掉 Markdown 符号，待办变成 ☐ / ☑，列表变成 • */
+const toText=(title,body)=>((title||'无标题笔记')+'\n\n'+body.replace(/^```.*$/gm,'').replace(/^(\s*)[-*]\s+\[[xX]\]\s?/gm,'$1☑ ').replace(/^(\s*)[-*]\s+\[ \]\s?/gm,'$1☐ ').replace(/^(\s*)[-*]\s+/gm,'$1• ').replace(/^#{1,6}\s+/gm,'').replace(/^>\s?/gm,'')
+ .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'$1 ($2)').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/~~([^~]+)~~/g,'$1').replace(/==([^=]+)==/g,'$1').replace(/`([^`]+)`/g,'$1').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1$2')).replace(/\n{3,}/g,'\n\n').trim();
 /* pure:end */
 
 /* state */
@@ -458,9 +486,9 @@ function newNote(tp){const now=Date.now(),v=S.view;let body=tp?tp.b:'';if(v.t===
  S.notes.unshift(n);S.sel=n.id;if(v.t==='trash'||v.t==='pinned')S.view={t:'all'};if(S.mode==='preview')S.mode='edit';UI.q='';$('#q').value='';
  B.classList.remove('side-open');showEd();commit();
  const el=tp?$('#ta'):$('#title');el.focus();if(tp){const p=body.indexOf('- [ ] ')>-1&&tp.i==='task'?6:body.indexOf('：')+1;el.setSelectionRange(p,p)}}
-function delNote(){const n=cur();if(!n)return;const a=UI.list,i=a.indexOf(n);n.trashed=true;n.deleted=Date.now();const nx=a[i+1]||a[i-1];
- S.sel=innerWidth>760&&nx&&nx!==n?nx.id:null;if(!S.sel)hideEd();commit();
- toast('已移到回收站',()=>{n.trashed=false;delete n.deleted;S.sel=n.id;commit()})}
+function delNote(n=cur()){if(!n)return;const was=n.id===S.sel,a=UI.list,i=a.indexOf(n);n.trashed=true;n.deleted=Date.now();
+ if(was){const nx=a[i+1]||a[i-1];S.sel=innerWidth>760&&nx&&nx!==n?nx.id:null;if(!S.sel)hideEd()}commit();
+ toast('已移到回收站',()=>{n.trashed=false;delete n.deleted;if(was){S.sel=n.id;if(innerWidth<=760)showEd()}commit()})}
 function setMode(m){S.mode=m;renderEditor();queueSave()}
 function toggleFocus(){B.classList.toggle('focus');requestAnimationFrame(applyMode)}
 function addNb(name){if(!UI.addNb)return;UI.addNb=false;name=(name||'').trim();if(!name){renderSide();return}
@@ -491,13 +519,20 @@ function taKey(e){const ta=e.target,v=ta.value,p=ta.selectionStart,mod=e.ctrlKey
  const nx=/\[/.test(m[2])?m[2][0]+' [ ] ':m[3]?(+m[3]+1)+m[4]+' ':m[2];ins(ta,'\n'+m[1]+nx)}
 
 /* overlays */
-function showPop(a,html){const pop=$('#pop');if(!pop.hidden&&UI.popA===a){hidePop();return}UI.popA=a;pop.innerHTML=html;pop.hidden=false;
+const isTouch=()=>matchMedia('(pointer:coarse)').matches;
+function placePop(html,title,sheet){const pop=$('#pop'),bg=$('#popBg');UI.sheet=sheet;pop.className='pop'+(sheet?' sheet':'');pop.innerHTML=(title?`<h6>${esc(title)}</h6>`:'')+html+(sheet?'<button class="cancel" data-act="popx">取消</button>':'');
+ pop.hidden=false;bg.hidden=false;bg.className=sheet?'dim':'';pop.style.left=pop.style.top='';pop.scrollTop=0;return pop}
+function swapPop(html,title){const pop=$('#pop');pop.innerHTML=(title?`<h6>${esc(title)}</h6>`:'')+html+(UI.sheet?'<button class="cancel" data-act="popx">取消</button>':'')}
+function showAt(x,y,html,title){UI.popA=null;const sheet=isTouch()&&innerWidth<=600,pop=placePop(html,title,sheet);if(sheet)return;
+ const w=pop.offsetWidth,h=pop.offsetHeight;pop.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';pop.style.top=Math.max(8,y+h+8>innerHeight?y-h:y)+'px'}
+function showPop(a,html,title){const pop=$('#pop');if(!pop.hidden&&UI.popA===a){hidePop();return}const sheet=innerWidth<=600;placePop(html,sheet?title:'',sheet);UI.popA=a;if(sheet)return;
  const r=a.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;pop.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
  pop.style.top=(r.bottom+6+h>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';if(r.left<innerWidth/3)pop.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'}
-function hidePop(){$('#pop').hidden=true;UI.popA=null}
+function hidePop(){$('#pop').hidden=true;$('#popBg').hidden=true;UI.popA=null}
 function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-act="undo">撤销</button>':''}`;UI.undo=undo||null;t.hidden=false;t.classList.remove('in');void t.offsetWidth;t.classList.add('in');
  clearTimeout(UI.tt);UI.tt=setTimeout(()=>{t.hidden=true;UI.undo=null},undo?6000:2200)}
-function ask(title,text,ok,fn){$('#dT').textContent=title;$('#dP').textContent=text;$('#dOk').textContent=ok;dlgFn=fn;$('#dlg').hidden=false;$('#dOk').focus()}
+function ask(title,text,ok,fn,o={}){$('#dT').textContent=title;const p=$('#dP'),i=$('#dIn'),b=$('#dOk');p.textContent=text;p.hidden=!text;i.hidden=o.input==null;i.value=o.input??'';
+ b.textContent=ok;b.classList.toggle('danger',!o.safe);dlgFn=fn;hidePop();$('#dlg').hidden=false;if(o.input!=null){i.focus();i.select()}else b.focus()}
 function closeDlg(){$('#dlg').hidden=true;dlgFn=null}
 function openPal(){hidePop();$('#pal').hidden=false;const i=$('#palIn');i.value='';UI.pal=0;renderPal();i.focus()}
 function closePal(){$('#pal').hidden=true}
@@ -511,6 +546,31 @@ function renderPal(){const q=$('#palIn').value.trim(),ql=q.toLowerCase();
  $('#pall').innerHTML=h||'<p class="hint" style="padding:16px 12px">没有找到相关的笔记或命令</p>';$('#pall .pi.on')?.scrollIntoView({block:'nearest'})}
 function runPal(i){const it=UI.palItems[i];if(!it)return;closePal();if(it.n){if(!UI.list.includes(it.n))setView({t:'all'});openNote(it.n.id);UI.list.length&&$(`.card[data-id="${it.n.id}"]`)?.scrollIntoView({block:'nearest'})}else it.r()}
 
+/* 长按（手机、平板）和右键（电脑）弹出的应用菜单 */
+async function copyText(txt,msg='已复制'){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;opacity:0';B.append(t);t.select();t.setSelectionRange(0,txt.length);
+ let ok=false;try{ok=document.execCommand('copy')}catch(x){}t.remove();toast(ok?msg:'复制失败，请在编辑模式里选中文字后复制')}}
+const noteOf=a=>S.notes.find(n=>n.id===(a.dataset.id||S.sel));
+const mi=(act,icon,label,attrs='',cls='')=>`<button data-act="${act}"${cls?` class="${cls}"`:''} ${attrs}>${ic(icon)}<span>${label}</span></button>`;
+function noteMenu(n,extra='',withOpen=false){const d=`data-id="${esc(n.id)}"`;
+ if(n.trashed)return extra+mi('restore','restore','恢复',d)+mi('copytxt','copy','复制全文',d)+'<hr>'+mi('purge','trash','彻底删除',d,'warn');
+ return extra+(withOpen?mi('open','open','打开',d):'')+mi('pin','pin',n.pinned?'取消置顶':'置顶',d)
+  +`<div class="crow" role="group" aria-label="卡片颜色">${Object.keys(COL).map(c=>`<button class="cdot${(n.color||'none')===c?' on':''}" data-act="color" data-c="${c}" ${d} style="--c:${COL[c]||'transparent'}" aria-label="颜色：${CN[c]}"></button>`).join('')}</div>`
+  +mi('movemenu','book',`移到笔记本<em>现在在「${esc(nbOf(n.nb).name)}」</em>`,d)+'<hr>'
+  +mi('copytxt','copy','复制全文',d)+mi('copy','code','复制为 Markdown',d)+mi('dup','notes','创建副本',d)+mi('mdfile','dl','导出为 .md 文件',d)+'<hr>'+mi('del','trash','移到回收站',d,'warn')}
+function nbMenu(b){const d=`data-id="${esc(b.id)}"`;return mi('view','notes','打开',`data-t="nb" ${d}`)+mi('newin','plus','在这里新建笔记',d)+mi('rennb','pen','重命名',d)+(b.id!=='inbox'?'<hr>'+mi('delnb','trash','删除笔记本',d,'warn'):'')}
+function bgMenu(){return mi('new','plus','新建笔记')+mi('tplmenu','task','用模板新建')+mi('pal','search','搜索')+(innerWidth>760?mi('focus','focus',B.classList.contains('focus')?'退出专注模式':'专注模式'):'')+'<hr>'+mi('export','dl','导出备份')+mi('import','restore','导入备份')}
+function openCtx(el,x,y){hidePop();if(!el||el.closest('.ov,.toast'))return;const sel=String(getSelection()||'').trim();let m;
+ if(m=el.closest('.card')){const n=S.notes.find(v=>v.id===m.dataset.id);if(n)showAt(x,y,noteMenu(n,'',n.id!==S.sel||innerWidth<=760),n.title||'无标题笔记');return}
+ if(m=el.closest('.nbrow')){const b=S.nbs.find(v=>v.id===m.querySelector('[data-t=nb]').dataset.id);if(b)showAt(x,y,nbMenu(b),b.name);return}
+ if(m=el.closest('[data-tag],.chip[data-t=tag]')){const t=m.dataset.tag||m.dataset.id,d=`data-id="${esc(t)}"`;showAt(x,y,mi('view','tag','查看这个标签的笔记',`data-t="tag" ${d}`)+mi('newtag','plus','用这个标签新建笔记',d)+mi('copyval','copy','复制标签',`data-v="#${esc(t)}"`),'#'+t);return}
+ if(m=el.closest('.nav[data-t=trash]')){const c=S.notes.filter(n=>n.trashed).length;showAt(x,y,mi('view','trash','打开回收站','data-t="trash"')+(c?'<hr>'+mi('emptytrash','trash',`清空回收站（${c} 篇）`,'','warn'):''),'');return}
+ const n=cur();if(n&&el.closest('#ed')){let ex='';
+  if(sel&&el.closest('#pv'))ex=mi('copyval','copy','复制选中的文字',`data-v="${esc(sel)}"`);
+  else{const a=el.closest('#pv a[href]');if(a)ex+=mi('openlink','open','打开链接',`data-v="${esc(a.href)}"`)+mi('copyval','link','复制链接',`data-v="${esc(a.href)}"`);
+   const k=el.closest('#pv li,#pv p,#pv blockquote,#pv pre,#pv h2,#pv h3,#pv h4');const tx=k&&k.innerText.trim();if(tx)ex+=mi('copyval','copy','复制这段文字',`data-v="${esc(tx)}"`)}
+  showAt(x,y,noteMenu(n,ex?ex+'<hr>':''),n.title||'无标题笔记');return}
+ showAt(x,y,bgMenu(),'')}
+
 const ACT={
  view:a=>setView(a.dataset.id!=null?{t:a.dataset.t,id:a.dataset.id}:{t:a.dataset.t}),
  new:()=>newNote(),
@@ -520,20 +580,30 @@ const ACT={
  delnb:a=>{const b=S.nbs.find(x=>x.id===a.dataset.id);if(!b)return;const c=S.notes.filter(n=>n.nb===b.id).length;
   ask(`删除笔记本「${b.name}」？`,c?`里面的 ${c} 篇笔记会移到「随手记」，不会丢失。`:'这个笔记本是空的。','删除',()=>{S.notes.forEach(n=>{if(n.nb===b.id)n.nb='inbox'});S.nbs=S.nbs.filter(x=>x!==b);if(S.view.t==='nb'&&S.view.id===b.id)S.view={t:'all'};commit();toast('已删除笔记本')})},
  open:a=>openNote(a.dataset.id),
- pin:()=>{const n=cur();n.pinned=!n.pinned;commit();toast(n.pinned?'已置顶':'已取消置顶')},
- color:a=>{const n=cur();n.color=a.dataset.c;queueSave();renderList();document.querySelectorAll('.cdot').forEach(d=>d.classList.toggle('on',d===a))},
+ pin:a=>{const n=noteOf(a);n.pinned=!n.pinned;commit();toast(n.pinned?'已置顶':'已取消置顶')},
+ color:a=>{const n=noteOf(a);n.color=a.dataset.c;queueSave();renderList();if(n.id===S.sel)document.querySelectorAll('.colors .cdot').forEach(d=>d.classList.toggle('on',d.dataset.c===n.color));hidePop()},
+ movemenu:a=>{const n=noteOf(a);swapPop(S.nbs.map(b=>`<button data-act="move" data-id="${esc(n.id)}" data-nb="${esc(b.id)}"><i class="dot" style="--c:${COL[b.color]}"></i><span>${esc(b.name)}</span>${b.id===n.nb?`<span class="chk">${ic('check')}</span>`:''}</button>`).join(''),'移到笔记本')},
+ move:a=>{const n=noteOf(a);n.nb=a.dataset.nb;commit();toast(`已移到「${nbOf(n.nb).name}」`)},
+ tplmenu:()=>swapPop(TPL.map((t,i)=>`<button data-act="tplpick" data-i="${i}">${ic(t.i)}<span><b>${t.n}</b><em>${t.d}</em></span></button>`).join(''),'用模板新建'),
+ newin:a=>{setView({t:'nb',id:a.dataset.id});newNote()},
+ newtag:a=>{setView({t:'tag',id:a.dataset.id});newNote()},
+ rennb:a=>{const b=S.nbs.find(x=>x.id===a.dataset.id);if(!b)return;ask('重命名笔记本','','保存',v=>{v=(v||'').trim().slice(0,16);if(v&&v!==b.name){b.name=v;commit();toast('已重命名为「'+v+'」')}},{input:b.name,safe:true})},
+ copytxt:a=>{const n=noteOf(a);copyText(toText(n.title,n.body),'已复制全文')},
+ copyval:a=>copyText(a.dataset.v),
+ openlink:a=>{try{window.open(a.dataset.v,'_blank','noopener')}catch(e){}},
+ popx:()=>hidePop(),
  mode:a=>setMode(a.dataset.m),
- more:a=>{const n=cur();showPop(a,`<button data-act="copy">${ic('copy')}<span>复制为 Markdown</span></button><button data-act="mdfile">${ic('down')}<span>导出为 .md 文件</span></button>${n.trashed?'':`<button data-act="dup">${ic('notes')}<span>创建副本</span></button><button data-act="del" class="warn">${ic('trash')}<span>移到回收站</span></button>`}`)},
- copy:async()=>{hidePop();const n=cur(),txt=`# ${n.title||'无标题笔记'}\n\n${n.body}`;try{await navigator.clipboard.writeText(txt);toast('已复制到剪贴板')}catch(e){const t=document.createElement('textarea');t.value=txt;B.append(t);t.select();try{document.execCommand('copy');toast('已复制到剪贴板')}catch(x){toast('复制失败，请手动选择文字复制')}t.remove()}},
- dup:()=>{hidePop();const n=cur(),c={...n,id:uid(),title:(n.title||'无标题笔记')+' 副本',pinned:false,created:Date.now(),updated:Date.now()};S.notes.unshift(c);S.sel=c.id;commit();toast('已创建副本')},
- del:()=>{hidePop();delNote()},
- restore:()=>{const n=cur();n.trashed=false;delete n.deleted;commit();toast(`已恢复到「${nbOf(n.nb).name}」`)},
- purge:()=>{const n=cur();ask('彻底删除这篇笔记？','删除后无法恢复。','彻底删除',()=>{S.notes=S.notes.filter(x=>x!==n);S.sel=null;hideEd();commit()})},
+ more:a=>{const n=cur();showPop(a,noteMenu(n),n.title||'无标题笔记')},
+ copy:a=>{const n=noteOf(a);copyText(`# ${n.title||'无标题笔记'}\n\n${n.body}`,'已复制为 Markdown')},
+ dup:a=>{hidePop();const n=noteOf(a),c={...n,id:uid(),title:(n.title||'无标题笔记')+' 副本',pinned:false,created:Date.now(),updated:Date.now()};S.notes.unshift(c);S.sel=c.id;commit();toast('已创建副本')},
+ del:a=>{hidePop();delNote(noteOf(a))},
+ restore:a=>{const n=noteOf(a);n.trashed=false;delete n.deleted;commit();toast(`已恢复到「${nbOf(n.nb).name}」`)},
+ purge:a=>{const n=noteOf(a);ask('彻底删除这篇笔记？','删除后无法恢复。','彻底删除',()=>{S.notes=S.notes.filter(x=>x!==n);if(n.id===S.sel){S.sel=null;hideEd()}commit()})},
  emptytrash:()=>{const c=S.notes.filter(n=>n.trashed).length;ask('清空回收站？',`${c} 篇笔记会被永久删除，无法恢复。`,'清空',()=>{S.notes=S.notes.filter(n=>!n.trashed);if(!cur())S.sel=null;commit()})},
  back:()=>hideEd(),
  export:()=>download(`流光笔记备份-${dk()}.json`,JSON.stringify({app:'lumen-notes',version:1,exported:Date.now(),notes:S.notes,nbs:S.nbs,act:S.act},null,2),'application/json'),
  import:()=>{const f=$('#impF');f.value='';f.click()},
- mdfile:()=>{hidePop();const n=cur();download((n.title||'无标题笔记').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)+'.md',`# ${n.title||'无标题笔记'}\n\n${n.body}`,'text/markdown')},
+ mdfile:a=>{hidePop();const n=noteOf(a);download((n.title||'无标题笔记').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)+'.md',`# ${n.title||'无标题笔记'}\n\n${n.body}`,'text/markdown')},
  menu:()=>B.classList.add('side-open'),
  scrim:()=>B.classList.remove('side-open'),
  focus:()=>toggleFocus(),
@@ -541,16 +611,36 @@ const ACT={
  palgo:a=>runPal(+a.dataset.i),
  tb:a=>tool(a.dataset.k),
  tag:a=>setView({t:'tag',id:a.dataset.tag}),
- dok:()=>{const f=dlgFn;closeDlg();f&&f()},
+ dok:()=>{const f=dlgFn,v=$('#dIn').value;closeDlg();f&&f(v)},
  dno:()=>closeDlg(),
  undo:()=>{const u=UI.undo;UI.undo=null;$('#toast').hidden=true;u&&u()}};
 
 document.addEventListener('mousedown',e=>{if(e.target.closest('.tb button'))e.preventDefault()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');
- if(!$('#pop').hidden&&!e.target.closest('#pop')&&a!==UI.popA)hidePop();
+ if(!$('#pop').hidden&&!e.target.closest('#pop')&&(!a||a!==UI.popA))hidePop();
+ if(a&&a.closest('#pop')&&!/^(movemenu|tplmenu|color|more|tpl)$/.test(a.dataset.act))hidePop();
  if(e.target.id==='pal')return closePal();if(e.target.id==='dlg')return closeDlg();
  const cb=e.target.closest('#pv input[data-ln]');if(cb){e.preventDefault();return toggleTask(+cb.dataset.ln)}
  if(a&&ACT[a.dataset.act])ACT[a.dataset.act](a,e)});
+/* 长按：手指按住约半秒不动就弹出菜单；移动、滚动或松手都会取消 */
+const LP={t:0,pt:0,x:0,y:0,el:null,pr:null,fired:0,eat:0};
+const editable=el=>el&&el.closest&&el.closest('input,textarea,select');
+const unpress=()=>{clearTimeout(LP.pt);if(LP.pr)LP.pr.classList.remove('press');LP.pr=null};
+const lpStop=()=>{clearTimeout(LP.t);LP.t=0;unpress()};
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.isPrimary)return;lpStop();if(editable(e.target)||e.target.closest('.ov,#pop,#popBg'))return;
+ LP.x=e.clientX;LP.y=e.clientY;LP.el=e.target;const pr=e.target.closest('.card,.nav,.chip,#pv li,#pv p,#pv blockquote,#pv pre');LP.pt=setTimeout(()=>{if(pr){pr.classList.add('press');LP.pr=pr}},140);
+ LP.t=setTimeout(()=>{LP.t=0;unpress();LP.fired=Date.now();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}getSelection()?.removeAllRanges?.();openCtx(LP.el,LP.x,LP.y)},460)},{passive:true});
+document.addEventListener('pointermove',e=>{if(LP.t&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpStop()},{passive:true});
+document.addEventListener('pointerup',()=>{if(LP.fired){LP.eat=Date.now()+400;LP.fired=0}lpStop()});
+document.addEventListener('pointercancel',lpStop);
+document.addEventListener('scroll',lpStop,true);
+/* 长按松手后浏览器会补发一次点击，吃掉它，免得误点菜单后面的东西 */
+document.addEventListener('click',e=>{if(LP.eat&&Date.now()<LP.eat){e.preventDefault();e.stopPropagation()}LP.eat=0},true);
+document.addEventListener('contextmenu',e=>{const t=e.target;if(editable(t))return;e.preventDefault();if(Date.now()-LP.fired<1500)return;
+ let el=t,x=e.clientX,y=e.clientY;if(t.id==='popBg'){hidePop();el=document.elementFromPoint(x,y)}
+ if(!x&&!y&&el&&el.getBoundingClientRect){const r=el.getBoundingClientRect();x=r.left+12;y=r.bottom}
+ openCtx(el||B,x,y)});
+document.addEventListener('dragstart',e=>{if(!editable(e.target))e.preventDefault()});
 document.addEventListener('dblclick',e=>{if(!e.target.closest('#pv')||e.target.closest('input,button,a'))return;const n=cur();if(!n||n.trashed||S.mode!=='preview')return;setMode('edit');const ta=$('#ta');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
 document.addEventListener('input',e=>{const t=e.target,n=cur();
  if(t.id==='q'){UI.q=t.value;renderList()}
@@ -572,6 +662,7 @@ document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return
  if(t.id==='ta')return taKey(e);
  if(t.id==='title'&&e.key==='Enter'){e.preventDefault();if(effMode()==='preview')setMode('edit');$('#ta').focus();$('#ta').setSelectionRange(0,0);return}
  if(t.id==='nbIn'&&e.key==='Enter'){e.preventDefault();addNb(t.value);return}
+ if(t.id==='dIn'&&e.key==='Enter'){e.preventDefault();ACT.dok();return}
  if(t.classList&&t.classList.contains('card')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openNote(t.dataset.id)}});
 addEventListener('resize',()=>{B.classList.add('rs');clearTimeout(UI.rs);UI.rs=setTimeout(()=>B.classList.remove('rs'),300);clearTimeout(UI.rt);UI.rt=setTimeout(()=>{applyMode();if(innerWidth>=1100)B.classList.remove('side-open');if(innerWidth>760&&history.state&&history.state.lumenEd)B.classList.add('show-ed');grow($('#title'));grow($('#ta'))},120)});
 setInterval(()=>{const a=document.activeElement;if(a?.id!=='q'&&!a?.classList.contains('card')){renderList();updMeta()}},60000);

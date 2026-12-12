@@ -1,6 +1,6 @@
 /* 离线缓存：打开时直接用本机缓存（网络慢或被墙也能秒开），同时在后台取新版本，下次打开生效。
    只缓存本站文件，应用不向任何其他服务器发请求。发布新版时把 V 加一。 */
-const V = 'lumen-v3';
+const V = 'lumen-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'fonts/outfit.woff2', 'fonts/jetbrains-mono.woff2'];
 
 self.addEventListener('install', (e) => {

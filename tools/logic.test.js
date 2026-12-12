@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'u
 const code = html.slice(html.indexOf('/* pure:start */'), html.indexOf('/* pure:end */'));
 assert.ok(code.length > 500, '没有找到 pure:start / pure:end 标记');
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b); /* 沙箱里的数组原型不同，先转成普通数据再比 */
-const F = vm.runInNewContext(code + ';({esc,tagsOf,plain,tasks,words,rel,hl,md,dk})', {});
+const F = vm.runInNewContext(code + ';({esc,tagsOf,plain,tasks,words,rel,hl,md,dk,toText})', {});
 
 test('标签：识别正文里的 #标签，不把 Markdown 标题和代码块当标签', () => {
   same(F.tagsOf('# 标题\n今天 #工作 和 #idea_1\n```\n#不算\n```\n#会议/周会'), ['工作', 'idea_1', '会议/周会']);
@@ -66,4 +66,10 @@ test('时间显示', () => {
   assert.equal(F.rel(Date.now()), '刚刚');
   assert.equal(F.rel(Date.now() - 5 * 60e3), '5 分钟前');
   assert.match(F.dk(new Date(2026, 0, 5).getTime()), /^2026-01-05$/);
+});
+
+test('复制全文：去掉 Markdown 符号，保留可读的结构', () => {
+  assert.equal(F.toText('购物', '## 清单\n- [x] **牛奶**\n- [ ] 鸡蛋\n- 面包\n> 记得 ==早点== 去\n[店](https://a.com) `代码`'),
+    '购物\n\n清单\n☑ 牛奶\n☐ 鸡蛋\n• 面包\n记得 早点 去\n店 (https://a.com) 代码');
+  assert.equal(F.toText('', ''), '无标题笔记');
 });
